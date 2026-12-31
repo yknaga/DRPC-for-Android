@@ -46,6 +46,13 @@ class RpcRepositoryImpl @Inject constructor(
 
     override suspend fun getImage(url: String): String? {
         DiscordOAuth.refreshIfNeeded()
+        if (Prefs.isOAuthLogin()) {
+            // Convert through the authorized application's
+            // external-assets endpoint; the upload proxy link would
+            // not belong to the application.
+            return imgurApi.getImage(url, Prefs[Prefs.TOKEN], DiscordOAuth.APPLICATION_ID)
+                .getOrNull()?.toExternalAsset()
+        }
         return if (Prefs[Prefs.USE_IMGUR, false]) {
             imgurApi.getImage(url, Prefs[Prefs.TOKEN], externalAssetsApplicationId())
                 .getOrNull()?.toExternalAsset()
