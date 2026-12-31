@@ -27,6 +27,7 @@ import com.my.rpc.domain.model.user.User
 import com.my.rpc.feature_profile.ui.component.Logout
 import com.my.rpc.feature_profile.ui.component.ProfileCard
 import com.my.rpc.feature_profile.ui.component.ProfileNetworkError
+import com.my.rpc.preference.DiscordOAuth
 import com.my.rpc.preference.Prefs
 import com.my.rpc.resources.R
 import com.my.rpc.ui.components.BackButton
@@ -101,6 +102,10 @@ fun UserScreen(
                                         // shell command silently failed and the
                                         // stored token was never removed.
                                         // Clear the login state directly instead.
+                                        // Invalidate the OAuth authorization
+                                        // server-side as well (no-op for the
+                                        // account-token login).
+                                        DiscordOAuth.revoke()
                                         Prefs.clearUserSession()
                                         // The login WebView keeps Discord's own
                                         // session in cookies / local storage.
