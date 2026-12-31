@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">DRPC for Android</string>
+    <string name="app_name">DRPC App</string>
     <string name="qs_tile_label" translatable="false">RPC Quickie</string>
 
     <!-- Activities -->

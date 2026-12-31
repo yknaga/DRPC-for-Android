@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">DRPC for Android</string>
+    <string name="app_name">DRPC App</string>
 
     <!-- Activities -->
     <string name="activity_name">Pangalan ng Aktibidad</string>
