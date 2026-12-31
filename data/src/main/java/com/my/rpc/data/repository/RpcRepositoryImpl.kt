@@ -22,6 +22,7 @@ import com.my.rpc.data.utils.toImageURL
 import com.my.rpc.domain.model.Contributor
 import com.my.rpc.domain.model.user.User
 import com.my.rpc.domain.repository.RpcRepository
+import com.my.rpc.preference.DiscordOAuth
 import com.my.rpc.preference.Prefs
 import io.ktor.client.call.body
 import io.ktor.client.statement.bodyAsText
@@ -35,15 +36,43 @@ class RpcRepositoryImpl @Inject constructor(
     private val imgurApi: ImgurApiService,
 ) : RpcRepository {
 
+    /**
+     * The application whose external-assets endpoint may be used with
+     * the current token: the authorized app for OAuth login, the
+     * upstream app for the account token.
+     */
+    private fun externalAssetsApplicationId(): String =
+        if (Prefs.isOAuthLogin()) DiscordOAuth.APPLICATION_ID else Constants.APPLICATION_ID
+
     override suspend fun getImage(url: String): String? {
+        DiscordOAuth.refreshIfNeeded()
+        if (Prefs.isOAuthLogin()) {
+            // Convert through the authorized application's
+            // external-assets endpoint; the upload proxy link would
+            // not belong to the application.
+            return imgurApi.getImage(url, Prefs[Prefs.TOKEN], DiscordOAuth.APPLICATION_ID)
+                .getOrNull()?.toExternalAsset()
+        }
         return if (Prefs[Prefs.USE_IMGUR, false]) {
-            imgurApi.getImage(url, Prefs[Prefs.TOKEN]).getOrNull()?.toExternalAsset()
+            imgurApi.getImage(url, Prefs[Prefs.TOKEN], externalAssetsApplicationId())
+                .getOrNull()?.toExternalAsset()
         } else {
             api.getImage(url).getOrNull()?.toAttachmentAsset()
         }
     }
 
     override suspend fun uploadImage(file: File): String? {
+        if (Prefs.isOAuthLogin()) {
+            // Social-layer presence only accepts images belonging to
+            // the authorized application, so upload there directly
+            // instead of through the third-party proxy / Imgur.
+            DiscordOAuth.refreshIfNeeded()
+            return imgurApi.uploadAttachment(
+                file,
+                Prefs[Prefs.TOKEN],
+                DiscordOAuth.APPLICATION_ID
+            )
+        }
         return if (Prefs[Prefs.USE_IMGUR, false]) {
             imgurApi.uploadImage(file, Prefs[Prefs.IMGUR_CLIENT_ID, Constants.IMGUR_CLIENT_ID])
                 .getOrNull()?.toImageURL()?.let { this.getImage(it) }
@@ -63,7 +92,8 @@ class RpcRepositoryImpl @Inject constructor(
         // Convert to an mp:external link through Discord's own
         // external-assets endpoint so the icon is not uploaded anywhere;
         // fall back to the default image proxy if that fails.
-        return imgurApi.getImage(iconUrl, Prefs[Prefs.TOKEN])
+        DiscordOAuth.refreshIfNeeded()
+        return imgurApi.getImage(iconUrl, Prefs[Prefs.TOKEN], externalAssetsApplicationId())
             .getOrNull()?.toExternalAsset()
             ?: api.getImage(iconUrl).getOrNull()?.toAttachmentAsset()
     }.getOrNull()

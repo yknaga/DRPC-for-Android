@@ -109,7 +109,22 @@ sealed class RpcImage {
     }
 
     class DiscordImage(val image: String) : RpcImage() {
-        override suspend fun resolveImage(repository: RpcRepository): String {
+        override suspend fun resolveImage(repository: RpcRepository): String? {
+            // The play/pause/stop icons are assets of the upstream
+            // application. A social-layer (OAuth) presence cannot
+            // reference another application's assets, so convert the
+            // icon's CDN URL through the authorized application
+            // instead. The converted link does not expire, but keep
+            // it in the artwork cache with the usual freshness check.
+            if (Prefs.isOAuthLogin() && image.startsWith("app-assets/")) {
+                return SavedImageLinks.resolve(
+                    saved = getSavedArtworks()["oauth-asset:$image"],
+                    now = System.currentTimeMillis(),
+                ) {
+                    repository.getImage("https://cdn.discordapp.com/$image")
+                        ?.also { saveArtwork("oauth-asset:$image", it) }
+                }
+            }
             return "mp:${image}"
         }
     }

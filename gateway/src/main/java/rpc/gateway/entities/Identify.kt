@@ -5,11 +5,13 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Identify(
     @SerialName("capabilities")
-    val capabilities: Int,
+    val capabilities: Int? = null,
     @SerialName("compress")
     val compress: Boolean,
     @SerialName("largeThreshold")
-    val largeThreshold: Int,
+    val largeThreshold: Int? = null,
+    @SerialName("intents")
+    val intents: Int? = null,
     @SerialName("properties")
     val properties: Properties,
     @SerialName("token")
@@ -39,6 +41,25 @@ data class Identify(
             ),
             token = this
         )
+
+        /**
+         * Identify with an OAuth2 access token ("Bearer ...") granted
+         * the sdk.social_layer_presence scope. Unlike the account
+         * token session, this does not claim to be the official app:
+         * no capabilities, no intents, and the client properties name
+         * this app, matching how other social-layer clients identify.
+         */
+        fun String.toOAuthIdentifyPayload() = Identify(
+            compress = false,
+            intents = 0,
+            properties = Properties(
+                browser = "Discord App RPC",
+                device = "Discord App RPC",
+                os = "Android"
+            ),
+            token = this
+        )
+
     }
 }
 
