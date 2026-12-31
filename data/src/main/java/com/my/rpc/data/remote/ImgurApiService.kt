@@ -31,9 +31,13 @@ class ImgurApiService @Inject constructor(
     @Discord private val discordBaseUrl: String,
     @Imgur private val imgurBaseUrl: String,
 ) {
-    suspend fun getImage(url: String, token: String) = runCatching {
+    suspend fun getImage(
+        url: String,
+        token: String,
+        applicationId: String = APPLICATION_ID
+    ) = runCatching {
         client.post {
-            url("$discordBaseUrl/applications/$APPLICATION_ID/external-assets")
+            url("$discordBaseUrl/applications/$applicationId/external-assets")
             headers {
                 append(HttpHeaders.Authorization, token)
                 append(HttpHeaders.ContentType, "application/json")

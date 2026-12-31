@@ -46,6 +46,7 @@ import com.my.rpc.domain.model.rpc.RpcButtons
 import com.my.rpc.feature_rpc_base.AppUtils
 import com.my.rpc.feature_rpc_base.Constants
 import com.my.rpc.feature_rpc_base.setLargeIcon
+import com.my.rpc.preference.DiscordOAuth
 import com.my.rpc.preference.Prefs
 import com.my.rpc.resources.R
 import dagger.hilt.android.AndroidEntryPoint
@@ -212,6 +213,15 @@ class Rpc : Service() {
             // Load all settings once and cache them
             reloadSettings()
 
+            // OAuth access tokens expire after about 7 days; refresh
+            // ahead of expiry so the gateway never identifies with a
+            // stale token. A changed token reconnects on next update.
+            scope.launch {
+                if (DiscordOAuth.refreshIfNeeded() && rpcRPC.isRpcRunning()) {
+                    rpcRPC.closeRPC()
+                }
+            }
+
             val initialMediaSessions = mediaSessionManager.getActiveSessions(
                 ComponentName(this, NotificationListener::class.java)
             )
@@ -327,6 +337,12 @@ class Rpc : Service() {
             // not), repeatedly calling updatePresence for no change.
             var clearedForPackageName: String? = null
             while (isActive) {
+                if (DiscordOAuth.refreshIfNeeded() && rpcRPC.isRpcRunning()) {
+                    // Reconnect with the refreshed token on the next
+                    // presence update.
+                    rpcRPC.closeRPC()
+                    detectedPackageName = ""
+                }
                 val currentApp = getCurrentlyRunningApp()
 
                 if (

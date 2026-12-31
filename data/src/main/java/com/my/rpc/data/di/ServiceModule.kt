@@ -33,7 +33,13 @@ object ServiceModule {
     fun providesDiscordWebsocket(
         logger: Logger
     ): DiscordWebSocket =
-        DiscordWebSocketImpl(Prefs[Prefs.TOKEN, ""], logger, deviceName = android.os.Build.MODEL ?: "Android")
+        DiscordWebSocketImpl(
+            Prefs[Prefs.TOKEN, ""],
+            logger,
+            deviceName = android.os.Build.MODEL ?: "Android",
+            tokenProvider = { Prefs[Prefs.TOKEN, ""] },
+            oauth = Prefs.isOAuthLogin()
+        )
 
     @Provides
     fun provideRpcRpc(

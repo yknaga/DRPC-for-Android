@@ -54,6 +54,10 @@ object Prefs {
      */
     fun clearUserSession() {
         remove(TOKEN)
+        remove(OAUTH_REFRESH_TOKEN)
+        remove(OAUTH_TOKEN_EXPIRES_AT)
+        remove(OAUTH_STATE)
+        remove(OAUTH_VERIFIER)
         remove(USER_ID)
         remove(USER_DATA)
         remove(USER_BIO)
@@ -120,6 +124,14 @@ object Prefs {
     //User Preferences
     const val USER_DATA = "user" //Json Data Referencing User_Data class
     const val TOKEN = "token"
+    // OAuth login (see DiscordOAuth). TOKEN holds "Bearer <access token>"
+    // in this mode, so the gateway and REST calls work unchanged.
+    const val OAUTH_REFRESH_TOKEN = "oauth_refresh_token"
+    const val OAUTH_TOKEN_EXPIRES_AT = "oauth_token_expires_at"
+    const val OAUTH_STATE = "oauth_state"
+    const val OAUTH_VERIFIER = "oauth_verifier"
+
+    fun isOAuthLogin(): Boolean = get(OAUTH_REFRESH_TOKEN, "").isNotEmpty()
     const val USER_ID = "user-id"
     const val USER_BIO = "user-bio"
     const val USER_NITRO = "user-nitro"

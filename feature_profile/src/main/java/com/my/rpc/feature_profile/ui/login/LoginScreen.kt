@@ -13,6 +13,11 @@
 package com.my.rpc.feature_profile.ui.login
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +49,14 @@ fun LoginScreen(
     var buttonEnabledState by remember { mutableStateOf(true) }
     var uiState: LoginUiState by remember { mutableStateOf(LoginUiState.InitialState) }
     var qrMode by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val oauthLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            onCompleted()
+        }
+    }
     val scope = rememberCoroutineScope()
     val modalBottomSheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true
@@ -126,10 +139,27 @@ fun LoginScreen(
                     CircularProgressIndicator()
                 }
             }
-            DiscordLoginButton(
-                onClick = { uiState = LoginUiState.OnLoginClicked },
-                enabled = buttonEnabledState
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // OAuth login opens the authorization page in the
+                // browser / Discord app, where passkey login works.
+                Button(
+                    onClick = {
+                        oauthLauncher.launch(
+                            Intent(context, OAuthLoginActivity::class.java)
+                        )
+                    },
+                    enabled = buttonEnabledState
+                ) {
+                    Text(text = "Discordでログイン（OAuth・パスキー対応）")
+                }
+                DiscordLoginButton(
+                    onClick = { uiState = LoginUiState.OnLoginClicked },
+                    enabled = buttonEnabledState
+                )
+            }
         }
     }
 }

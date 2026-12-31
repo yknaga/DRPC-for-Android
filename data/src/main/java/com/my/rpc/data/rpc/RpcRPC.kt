@@ -34,7 +34,14 @@ class RpcRPC(
 ) {
     private lateinit var presence: Presence
     private var activityName: String? = null
-    private var applicationIdNumber = Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, Constants.APPLICATION_ID]
+    // With OAuth login the presence must belong to the authorized
+    // application, so the custom application ID only applies to the
+    // account-token login.
+    private var applicationIdNumber = if (Prefs.isOAuthLogin()) {
+        com.my.rpc.preference.DiscordOAuth.APPLICATION_ID
+    } else {
+        Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, Constants.APPLICATION_ID]
+    }
     private var details: String? = null
     private var state: String? = null
     private var party: Party? = null

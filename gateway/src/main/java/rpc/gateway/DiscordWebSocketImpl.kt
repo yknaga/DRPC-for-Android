@@ -7,6 +7,7 @@ import io.ktor.client.plugins.websocket.*
 import io.ktor.websocket.*
 import rpc.gateway.entities.Heartbeat
 import rpc.gateway.entities.Identify.Companion.toIdentifyPayload
+import rpc.gateway.entities.Identify.Companion.toOAuthIdentifyPayload
 import rpc.gateway.entities.OutgoingPayload
 import rpc.gateway.entities.Payload
 import rpc.gateway.entities.PayloadData
@@ -35,8 +36,18 @@ import kotlin.time.Duration.Companion.seconds
 open class DiscordWebSocketImpl(
     private val token: String,
     private val logger: Logger = NoOpLogger,
-    private val deviceName: String = "Android"
+    private val deviceName: String = "Android",
+    /**
+     * Supplies the current token at identify/resume time, so an OAuth
+     * access token refreshed while the service runs is picked up on
+     * the next reconnect without recreating the socket.
+     */
+    private val tokenProvider: () -> String = { token },
+    /** True when [token] is an OAuth2 "Bearer ..." access token. */
+    private val oauth: Boolean = token.startsWith("Bearer ")
 ) : DiscordWebSocket {
+
+    private fun currentToken(): String = tokenProvider().ifEmpty { token }
     private val gatewayUrl = "wss://gateway.discord.gg/?v=10&encoding=json"
 
     @Volatile
@@ -101,6 +112,7 @@ open class DiscordWebSocketImpl(
     protected val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
+        explicitNulls = false
     }
 
     private val job = SupervisorJob()
@@ -310,7 +322,8 @@ open class DiscordWebSocketImpl(
         logger.i("Gateway", "Sending $IDENTIFY")
         send(
             op = IDENTIFY,
-            d = token.toIdentifyPayload(deviceName)
+            d = if (oauth) currentToken().toOAuthIdentifyPayload()
+            else currentToken().toIdentifyPayload(deviceName)
         )
     }
 
@@ -321,7 +334,7 @@ open class DiscordWebSocketImpl(
             d = Resume(
                 seq = sequence,
                 sessionId = sessionId,
-                token = token
+                token = currentToken()
             )
         )
     }
