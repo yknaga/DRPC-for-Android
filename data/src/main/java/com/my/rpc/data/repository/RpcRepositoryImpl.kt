@@ -55,6 +55,17 @@ class RpcRepositoryImpl @Inject constructor(
     }
 
     override suspend fun uploadImage(file: File): String? {
+        if (Prefs.isOAuthLogin()) {
+            // Social-layer presence only accepts images belonging to
+            // the authorized application, so upload there directly
+            // instead of through the third-party proxy / Imgur.
+            DiscordOAuth.refreshIfNeeded()
+            return imgurApi.uploadAttachment(
+                file,
+                Prefs[Prefs.TOKEN],
+                DiscordOAuth.APPLICATION_ID
+            )
+        }
         return if (Prefs[Prefs.USE_IMGUR, false]) {
             imgurApi.uploadImage(file, Prefs[Prefs.IMGUR_CLIENT_ID, Constants.IMGUR_CLIENT_ID])
                 .getOrNull()?.toImageURL()?.let { this.getImage(it) }

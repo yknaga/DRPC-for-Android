@@ -274,14 +274,18 @@ class RpcRPC(
     /**
      * Image references a social-layer (OAuth) presence may carry:
      * external assets converted for this application and this
-     * application's own assets. Uploaded attachment links and other
-     * applications' assets (the play/pause icons) make Discord drop
-     * the whole activity, so they are omitted in OAuth mode.
+     * application's own assets and attachments uploaded to it.
+     * Other applications' assets (the play/pause icons) make Discord
+     * drop the whole activity, so they are omitted in OAuth mode.
      */
     private fun String?.oauthSafeImage(): String? {
         if (this == null || !oauthLogin) return this
         val ownAssets = "app-assets/${com.my.rpc.preference.DiscordOAuth.APPLICATION_ID}/"
-        return takeIf { it.startsWith("mp:external/") || it.startsWith(ownAssets) }
+        return takeIf {
+            it.startsWith("mp:external/") ||
+                it.startsWith("mp:attachments/") ||
+                it.startsWith(ownAssets)
+        }
     }
 
     private fun String.sanitize(): String {
