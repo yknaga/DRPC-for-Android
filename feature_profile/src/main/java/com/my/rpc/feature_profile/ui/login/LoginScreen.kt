@@ -153,7 +153,7 @@ fun LoginScreen(
                     },
                     enabled = buttonEnabledState
                 ) {
-                    Text(text = "Discordでログイン（OAuth・パスキー対応）")
+                    Text(text = "OAuth (Recommended)")
                 }
                 DiscordLoginButton(
                     onClick = { uiState = LoginUiState.OnLoginClicked },

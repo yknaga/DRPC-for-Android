@@ -1,70 +1,61 @@
-<br>
-
 <div align="center">
-<img src="https://img.shields.io/badge/Minimum%20SDK-27-%23?&style=flat-square&color=5b5ef7">
-<a href="https://github.com/UniverseKing4/Discord-App-RPC/releases/latest">
-<img alt="Release" src="https://img.shields.io/github/v/release/UniverseKing4/Discord-App-RPC?&style=flat-square&color=5b5ef7&display_name=release">
-</a>
-<img src="https://img.shields.io/badge/kotlin-5b5ef7.svg?logo=kotlin&logoColor=white&style=flat-square">
-<img src="https://img.shields.io/badge/Android_Studio-5b5ef7?logo=android-studio&logoColor=white&style=flat-square">
-</div>
-
-<div align="center">
-<h1>Discord App RPC</h1>
-<h4>The absolute peak, ultra-optimized, and highly efficient Discord Rich Presence manager for Android. Written purely in Kotlin.</h4>
+<img src="docs/icon.png" width="128" alt="DRPC for Android icon">
+<h1>DRPC for Android</h1>
+<p>Discord Rich Presence for Android: show the app you are using and the media you are playing on your Discord profile.</p>
 <p>
-<img src="https://user-images.githubusercontent.com/68665948/207303492-c537af75-0d63-49e9-91c5-97114d974883.png" width=60%/>
+<img src="https://img.shields.io/badge/Minimum%20SDK-27-5b5ef7?style=flat-square" alt="Minimum SDK 27">
+<a href="https://github.com/yknaga/DRPC-for-Android/releases/latest"><img src="https://img.shields.io/github/v/release/yknaga/DRPC-for-Android?style=flat-square&color=5b5ef7&display_name=release" alt="Release"></a>
+<img src="https://img.shields.io/badge/Kotlin-5b5ef7?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin">
 </p>
 </div>
 
-## 🌟 About The App
-**Discord App RPC** is the definitive, perfectly streamlined Android application that connects flawlessly to the Discord Gateway using your user token. It completely automates the process of displaying your Android activity as an elegant Rich Presence. 
+## Features
 
-Whether you are enjoying music on your favorite media player or interacting with apps on your phone, this manager silently operates in the background to update your Discord status instantly—showcasing exactly what you are doing, complete with high-resolution app icons, beautiful album cover art, rich song metadata, and live precision timestamps!
+- **Foreground app detection** — shows the app currently in use, with its icon. Icons for apps listed on Google Play are referenced directly from the Play Store listing; other apps fall back to uploading the on-device icon, refreshed automatically before the uploaded link expires.
+- **Media presence** — shows the currently playing track with title, artist, album, cover art, playback state icon, and live timestamps that count along with the track.
+- **Custom RPC** — build your own presence with templates, activity type, status, party size, and buttons.
+- **Quick settings tile and shortcuts** — start or stop the presence service without opening the app.
+- **Material You UI** with light and dark themes.
 
-We have completely stripped away all unnecessary, bloated, and experimental logic from previous iterations to bring you the absolute pinnacle of performance: a hyper-optimized, perfectly lag-free, battery-saving experience that works brilliantly.
+## Login
 
-## ✨ Key Features
-- **🎵 Dynamic Media Detection**: Automatically detects and fetches your currently playing song, artist, and album, seamlessly displaying the high-res album cover art right on your Discord profile.
-- **📱 Foreground App Detection**: Elegantly showcases the currently running foreground app (e.g., YouTube, Spotify, or any custom app) along with its sleek launcher icon.
-- **⏱️ Precision Live Timestamps**: Accurately counts down/up your current media timeline. Intelligently hides timestamps when media is paused for an ultra-clean profile aesthetic.
-- **🎛️ Unified Home Screen Controls**: All of your RPC settings and toggles are now directly integrated into the Home Screen for maximum convenience. Instantly toggle options like **Show Album Name**, **Show App (Play) / Pause Icon**, and more!
-- **⚡ Absolute Peak Optimization**: The background service has been entirely rewritten and perfected with advanced coroutine lifecycle management. Features a highly efficient in-memory JSON cache, smart debouncing, and strict garbage collection to guarantee **0% lag**, **no memory leaks**, and **zero battery drain**.
-- **🎨 Material You Design**: A beautiful, pristine Android UI that perfectly adapts and blends with your system theme.
-- **🔒 Direct WebSocket Integration**: Connects flawlessly to the Discord Gateway, featuring instant, perfectly stable auto-reconnect capabilities.
+Two login methods are available:
 
-## 🛠️ System Requirements
-- **OS**: Android 8.1 through 14+ 
-- **RAM**: 2GB minimum (Achieves an incredibly optimized memory footprint!)
+### OAuth (Recommended)
 
-## 🚀 Installation & Setup
+Sign in through Discord's official authorization page in your browser or the Discord app. Passkey login works, and the app never sees your password or login cookies. The authorization only grants permission to display a presence (`openid` + `sdk.social_layer_presence` scopes), and the token is refreshed automatically. Logging out revokes the authorization.
 
-1. **Download the latest APK** straight from our [Releases](https://github.com/UniverseKing4/Discord-App-RPC/releases/latest) page.
-2. **Install the app** securely on your Android device.
-3. **Grant Permissions**: The app requires `Usage Access` (to reliably detect the foreground app) and `Notification Access` (to smoothly read currently playing media).
-4. **Enter your Discord Token**: You will need your Discord user token to allow the app to securely connect to the Gateway on your behalf. *(Note: Using a user token for self-RPC is widely used but done at your own risk).*
-5. **Start the Service!** Sit back and enjoy your perfectly automated Rich Presence.
+Note: with OAuth, the presence belongs to this app's Discord application, so the custom application ID setting does not apply.
 
-## 🏗️ Building From Source
-For developers who want to compile this masterfully optimized app locally:
+### User Token
 
-> **Prerequisites:**
-- Android Studio Ladybug (or the absolute latest version)
-- Familiarity with Gradle, Kotlin, and Jetpack Compose
+The classic method: log in inside the app (password/TOTP, or QR code scanned with another device) and the app connects with your account token. This allows a custom application ID, but passkey login is not possible in the embedded login view, and using a user token is at your own risk.
+
+## Installation & Setup
+
+1. Download the latest APK from the [Releases](https://github.com/yknaga/DRPC-for-Android/releases/latest) page and install it.
+2. Grant the permissions the app asks for:
+   - **Usage Access** — to detect the foreground app.
+   - **Notification Access** — to read currently playing media.
+3. Log in with **OAuth (Recommended)** or **User Token**.
+4. Choose which apps and media players to show, then start the service.
+
+## Building from Source
+
+Prerequisites: Android Studio (recent version) and JDK 17.
 
 ```console
-# Clone the pristine repository
-git clone https://github.com/UniverseKing4/Discord-App-RPC.git
-
-# Open the project in Android Studio
-# Sync Gradle and click Build > Make Project
+git clone https://github.com/yknaga/DRPC-for-Android.git
 ```
 
-## ⚖️ Disclaimer & License
-> **Warning**
-> This app uses the Discord Gateway connection with a user token. Use this at your own risk. Custom rich presence has been widely used by the community for years with no known account issues, but we are not responsible for any problems that may arise with your account.
+Open the project in Android Studio, sync Gradle, and build the `app` module. Release builds in CI are signed with a fixed keystore so they can be installed over previous versions.
 
-**Discord App RPC** is an open-source project provided under the [GNU GPL 3.0 Open Source License](https://github.com/UniverseKing4/Discord-App-RPC/blob/main/LICENSE). You may use, reference, and modify the source code freely, but you may not distribute the modified and derived code as closed-source commercial software.
+## Disclaimer & License
 
-## 🙏 Credits / Original Repository
-This project is a heavily modified and optimized fork of the amazing [Kizzy](https://github.com/dead8309/Kizzy) project. All original credits go to the Kizzy developers.
+This is an unofficial client and is not affiliated with Discord Inc. Presence is shown through Discord's gateway; use it at your own risk.
+
+DRPC for Android is open source under the [GNU GPL 3.0](LICENSE).
+
+## Credits
+
+This project is a fork of [Kizzy](https://github.com/dead8309/Kizzy). All original credits go to the Kizzy developers.

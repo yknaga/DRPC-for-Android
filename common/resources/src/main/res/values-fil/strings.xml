@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">RPC</string>
+    <string name="app_name">DRPC for Android</string>
 
     <!-- Activities -->
     <string name="activity_name">Pangalan ng Aktibidad</string>
@@ -21,7 +21,7 @@
     <string name="delete_configs">I-delete ang Config</string>
     <string name="preview_rpc">I-preview ang RPC</string>
     <string name="select_a_config">Pumili ng config</string>
-    <string name="login_with_discord">Mag-login gamit ang Discord</string>
+    <string name="login_with_discord">User Token</string>
     <string name="github_readme">Basahin mo Ako</string>
     <string name="github_readme_desc">Suriin ang GitHub repository</string>
     <string name="github_latest_release">"Pinakabagong release "</string>
