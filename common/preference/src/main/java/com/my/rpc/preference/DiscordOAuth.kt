@@ -71,16 +71,26 @@ object DiscordOAuth {
      * Exchanges the code of the login redirect for tokens and saves
      * them. Returns true on success.
      */
+    /** Last token-endpoint error, for diagnosing login failures. */
+    @Volatile
+    var lastError: String? = null
+        private set
+
     suspend fun completeAuthorization(redirect: Uri): Boolean = mutex.withLock {
+        lastError = null
         val expectedState = Prefs[Prefs.OAUTH_STATE, ""]
         val verifier = Prefs[Prefs.OAUTH_VERIFIER, ""]
         // One attempt only, whatever happens.
         Prefs.remove(Prefs.OAUTH_STATE)
         Prefs.remove(Prefs.OAUTH_VERIFIER)
         if (expectedState.isEmpty() || expectedState != redirect.getQueryParameter("state")) {
+            lastError = "state mismatch"
             return@withLock false
         }
-        val code = redirect.getQueryParameter("code") ?: return@withLock false
+        val code = redirect.getQueryParameter("code") ?: run {
+            lastError = redirect.getQueryParameter("error") ?: "no code"
+            return@withLock false
+        }
         val tokens = requestTokens(
             mapOf(
                 "grant_type" to "authorization_code",
@@ -157,7 +167,12 @@ object DiscordOAuth {
         withContext(Dispatchers.IO) {
             runCatching {
                 val (status, body) = postForm(TOKEN_URL, params)
-                if (status != HttpURLConnection.HTTP_OK) return@runCatching null
+                if (status != HttpURLConnection.HTTP_OK) {
+                    // Discord error bodies carry an "error" /
+                    // "error_description" pair and no secrets.
+                    lastError = "HTTP $status: ${body.take(200)}"
+                    return@runCatching null
+                }
                 val obj = json.parseToJsonElement(body).jsonObject
                 val access = obj["access_token"]?.jsonPrimitive?.content
                     ?: return@runCatching null

@@ -93,7 +93,7 @@ class OAuthLoginActivity : Activity() {
             if (!success) {
                 Toast.makeText(
                     this@OAuthLoginActivity,
-                    "Discordへのログインに失敗しました",
+                    "Discordへのログインに失敗しました: ${DiscordOAuth.lastError ?: "不明"}",
                     Toast.LENGTH_LONG
                 ).show()
                 setResult(RESULT_CANCELED)
