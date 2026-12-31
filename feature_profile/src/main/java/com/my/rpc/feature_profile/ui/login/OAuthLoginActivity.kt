@@ -28,6 +28,7 @@ class OAuthLoginActivity : Activity() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var loginPageOpened = false
+    private var redirectHandled = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,7 +46,7 @@ class OAuthLoginActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (isFinishing) return
+        if (isFinishing || redirectHandled) return
         if (loginPageOpened) {
             // Back from the browser without a redirect: canceled.
             setResult(RESULT_CANCELED)
@@ -86,7 +87,10 @@ class OAuthLoginActivity : Activity() {
         val redirect = intent?.data ?: return
         if (!redirect.toString().startsWith(DiscordOAuth.REDIRECT_URI)) return
         // The redirect counts as the return from the browser, so
-        // onResume must not treat it as a cancellation.
+        // onResume must not treat it as a cancellation or open the
+        // login page again (which would overwrite the saved state
+        // before the exchange reads it).
+        redirectHandled = true
         loginPageOpened = false
         scope.launch {
             val success = DiscordOAuth.completeAuthorization(redirect)
