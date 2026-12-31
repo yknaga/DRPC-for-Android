@@ -267,6 +267,23 @@ class RpcRPC(
         return this
     }
 
+
+    private val oauthLogin: Boolean
+        get() = Prefs.isOAuthLogin()
+
+    /**
+     * Image references a social-layer (OAuth) presence may carry:
+     * external assets converted for this application and this
+     * application's own assets. Uploaded attachment links and other
+     * applications' assets (the play/pause icons) make Discord drop
+     * the whole activity, so they are omitted in OAuth mode.
+     */
+    private fun String?.oauthSafeImage(): String? {
+        if (this == null || !oauthLogin) return this
+        val ownAssets = "app-assets/${com.my.rpc.preference.DiscordOAuth.APPLICATION_ID}/"
+        return takeIf { it.startsWith("mp:external/") || it.startsWith(ownAssets) }
+    }
+
     private fun String.sanitize(): String {
         return if (this.length > 128) {
             this.substring(0, 128)
@@ -282,16 +299,16 @@ class RpcRPC(
                     name = activityName,
                     state = state?.takeIf { it.isNotEmpty() }?.sanitize(),
                     details = details?.takeIf { it.isNotEmpty() }?.sanitize(),
-                    party = party.takeIf { party != null },
+                    party = party.takeIf { party != null && !oauthLogin },
                     type = type,
-                    platform = platform?.sanitize(),
+                    platform = platform?.sanitize()?.takeIf { !oauthLogin },
                     timestamps = Timestamps(
                         start = startTimestamps,
                         end = stopTimestamps
                     ).takeIf { startTimestamps != null || stopTimestamps != null },
                     assets = Assets(
-                        largeImage = largeImage?.resolveImage(rpcRepository),
-                        smallImage = smallImage?.resolveImage(rpcRepository),
+                        largeImage = largeImage?.resolveImage(rpcRepository).oauthSafeImage(),
+                        smallImage = smallImage?.resolveImage(rpcRepository).oauthSafeImage(),
                         largeText = largeText?.sanitize(),
                         smallText = smallText?.sanitize()
                     ).takeIf { largeImage != null || smallImage != null },
@@ -301,8 +318,8 @@ class RpcRPC(
                     url = url
                 )
             ),
-            afk = false,
-            since = null,
+            afk = oauthLogin,
+            since = if (oauthLogin) 0L else null,
             status = status
         )
         connectToWebSocket()
@@ -336,23 +353,24 @@ class RpcRPC(
                         details = commonRpc.details?.takeIf { it.isNotEmpty() }?.sanitize(),
                         state = commonRpc.state?.takeIf { it.isNotEmpty() }?.sanitize(),
                         type = commonRpc.type ?: Prefs[CUSTOM_ACTIVITY_TYPE, 0],
-                        platform = commonRpc.platform?.sanitize(),
+                        platform = commonRpc.platform?.sanitize()?.takeIf { !oauthLogin },
                         timestamps = time.takeIf { enableTimestamps == true },
                         assets = Assets(
-                                largeImage = commonRpc.largeImage?.resolveImage(rpcRepository),
-                                smallImage = commonRpc.smallImage?.resolveImage(rpcRepository),
+                                largeImage = commonRpc.largeImage?.resolveImage(rpcRepository).oauthSafeImage(),
+                                smallImage = commonRpc.smallImage?.resolveImage(rpcRepository).oauthSafeImage(),
                                 largeText = commonRpc.largeText?.sanitize(),
                                 smallText = commonRpc.smallText?.sanitize()
                             ).takeIf { commonRpc.largeImage != null || commonRpc.smallImage != null },
-                        party = party.takeIf { party != null },
+                        party = party.takeIf { party != null && !oauthLogin },
                         buttons = buttons.toList().takeIf { it.isNotEmpty() },
                         metadata = Metadata(buttonUrls = buttonUrl.toList()).takeIf { buttonUrl.isNotEmpty() },
                         applicationId = applicationIdNumber.takeIf { it.isNotEmpty() } ?: Constants.APPLICATION_ID
 
                     )
                 ),
-                afk = false,
-                since = null,
+                // Social-layer clients send since=0 / afk=true.
+                afk = oauthLogin,
+                since = if (oauthLogin) 0L else null,
                 status = this.status
             )
         )
