@@ -96,12 +96,6 @@ internal fun DiscordLoginButton(
             ),
             shape = RoundedCornerShape(12.dp)
         ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_discord),
-                tint = Color.Unspecified,
-                contentDescription = "discord_login",
-                modifier = Modifier.padding(end = 5.dp)
-            )
             Text(text = stringResource(id = R.string.login_with_discord))
         }
     }
