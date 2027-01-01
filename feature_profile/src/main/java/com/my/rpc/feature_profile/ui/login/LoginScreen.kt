@@ -29,12 +29,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.my.rpc.feature_profile.getUserInfo
 import com.my.rpc.feature_profile.ui.component.DiscordLoginButton
 import com.my.rpc.feature_profile.ui.component.DiscordLoginWebView
 import com.my.rpc.preference.Prefs
+import com.my.rpc.resources.R
 import com.my.rpc.preference.Prefs.TOKEN
 import com.my.rpc.ui.components.BackButton
 import kotlinx.coroutines.launch
@@ -153,6 +156,12 @@ fun LoginScreen(
                     },
                     enabled = buttonEnabledState
                 ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_discord),
+                        tint = Color.Unspecified,
+                        contentDescription = "discord_login",
+                        modifier = Modifier.padding(end = 5.dp)
+                    )
                     Text(text = "OAuth (Recommended)")
                 }
                 DiscordLoginButton(
