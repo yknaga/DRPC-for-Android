@@ -177,8 +177,12 @@ open class DiscordWebSocketImpl(
         if (isRecoverableCloseCode(closeCode)) {
             delay(200.milliseconds)
             connect()
-        } else if (closeCode == 4004 && oauth &&
-            onAuthenticationFailed?.invoke() == true
+        } else if (closeCode == 4004 && oauth && run {
+                logger.i("Gateway", "4004 in OAuth mode, refreshing token")
+                val refreshed = onAuthenticationFailed?.invoke() == true
+                logger.i("Gateway", "Token refresh after 4004: $refreshed")
+                refreshed
+            }
         ) {
             // The access token was rejected before its recorded
             // expiry; it has been refreshed, so identify again.
@@ -187,8 +191,12 @@ open class DiscordWebSocketImpl(
             sequence = 0
             delay(200.milliseconds)
             connect()
-        } else
+        } else {
+            if (closeCode == 4004) {
+                logger.w("Gateway", "4004 without OAuth refresh (oauth=$oauth)")
+            }
             close()
+        }
     }
 
     private suspend fun onMessage(jsonString: String) {

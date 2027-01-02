@@ -38,9 +38,18 @@ object ServiceModule {
             logger,
             deviceName = android.os.Build.MODEL ?: "Android",
             tokenProvider = { Prefs[Prefs.TOKEN, ""] },
-            oauth = Prefs.isOAuthLogin(),
+            oauth = Prefs.isOAuthLogin() || Prefs[Prefs.TOKEN, ""].startsWith("Bearer "),
             onAuthenticationFailed = {
-                com.my.rpc.preference.DiscordOAuth.refreshIfNeeded(force = true)
+                val refreshed =
+                    com.my.rpc.preference.DiscordOAuth.refreshIfNeeded(force = true)
+                if (!refreshed) {
+                    logger.w(
+                        "Gateway",
+                        "OAuth refresh failed: " +
+                            (com.my.rpc.preference.DiscordOAuth.lastError ?: "no error recorded")
+                    )
+                }
+                refreshed
             }
         )
 
