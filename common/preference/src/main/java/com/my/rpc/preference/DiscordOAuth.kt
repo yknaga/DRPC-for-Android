@@ -110,7 +110,11 @@ object DiscordOAuth {
      * the stored token changed, so callers can reconnect.
      */
     suspend fun refreshIfNeeded(force: Boolean = false): Boolean {
-        if (!Prefs.isOAuthLogin()) return false
+        if (!Prefs.isOAuthLogin()) {
+            lastError = "not an OAuth login (no refresh token stored)"
+            return false
+        }
+        lastError = null
         val expiresAt = Prefs[Prefs.OAUTH_TOKEN_EXPIRES_AT, 0L]
         if (!force && expiresAt - System.currentTimeMillis() > REFRESH_BEFORE_EXPIRY_MS) return false
         return mutex.withLock {
@@ -119,8 +123,10 @@ object DiscordOAuth {
                 // recorded expiry. Refresh once, but not in a loop if
                 // the fresh token is rejected too.
                 val now = System.currentTimeMillis()
-                if (now - lastForcedRefreshAt < 5 * 60 * 1000) return@withLock false
-                lastForcedRefreshAt = now
+                if (now - lastForcedRefreshAt < 5 * 60 * 1000) {
+                    lastError = "forced refresh skipped (5-minute guard)"
+                    return@withLock false
+                }
             } else {
                 // Re-check under the lock; another caller may have refreshed.
                 val currentExpiry = Prefs[Prefs.OAUTH_TOKEN_EXPIRES_AT, 0L]
@@ -129,7 +135,10 @@ object DiscordOAuth {
                 }
             }
             val refreshToken = Prefs[Prefs.OAUTH_REFRESH_TOKEN, ""]
-            if (refreshToken.isEmpty()) return@withLock false
+            if (refreshToken.isEmpty()) {
+                lastError = "stored refresh token is empty"
+                return@withLock false
+            }
             val tokens = requestTokens(
                 mapOf(
                     "grant_type" to "refresh_token",
@@ -138,6 +147,7 @@ object DiscordOAuth {
                 )
             ) ?: return@withLock false
             saveTokens(tokens)
+            if (force) lastForcedRefreshAt = System.currentTimeMillis()
             true
         }
     }
@@ -185,13 +195,28 @@ object DiscordOAuth {
                 }
                 val obj = json.parseToJsonElement(body).jsonObject
                 val access = obj["access_token"]?.jsonPrimitive?.content
-                    ?: return@runCatching null
+                if (access == null) {
+                    lastError = "token response has no access_token"
+                    return@runCatching null
+                }
+                // RFC 6749 section 6: a refresh response may omit a
+                // new refresh token; the existing one stays valid.
                 val refresh = obj["refresh_token"]?.jsonPrimitive?.content
-                    ?: return@runCatching null
+                    ?: params["refresh_token"]
+                if (refresh == null) {
+                    lastError = "token response has no refresh_token"
+                    return@runCatching null
+                }
                 val expiresIn = obj["expires_in"]?.jsonPrimitive?.longOrNull
-                    ?: return@runCatching null
+                if (expiresIn == null) {
+                    lastError = "token response has no expires_in"
+                    return@runCatching null
+                }
                 Tokens(access, refresh, expiresIn)
-            }.getOrNull()
+            }.getOrElse { e ->
+                lastError = "token request failed: ${e.javaClass.simpleName}: ${e.message}"
+                null
+            }
         }
 
     private fun postForm(url: String, params: Map<String, String>): Pair<Int, String> {
