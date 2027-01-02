@@ -44,7 +44,12 @@ open class DiscordWebSocketImpl(
      */
     private val tokenProvider: () -> String = { token },
     /** True when [token] is an OAuth2 "Bearer ..." access token. */
-    private val oauth: Boolean = token.startsWith("Bearer ")
+    private val oauth: Boolean = token.startsWith("Bearer "),
+    /**
+     * Called on a 4004 (Authentication failed) close. Return true if
+     * fresh credentials are ready and the socket should reconnect.
+     */
+    private val onAuthenticationFailed: (suspend () -> Boolean)? = null
 ) : DiscordWebSocket {
 
     private fun currentToken(): String = tokenProvider().ifEmpty { token }
@@ -170,6 +175,16 @@ open class DiscordWebSocketImpl(
                     "can_reconnect: ${isRecoverableCloseCode(closeCode)}"
         )
         if (isRecoverableCloseCode(closeCode)) {
+            delay(200.milliseconds)
+            connect()
+        } else if (closeCode == 4004 && oauth &&
+            onAuthenticationFailed?.invoke() == true
+        ) {
+            // The access token was rejected before its recorded
+            // expiry; it has been refreshed, so identify again.
+            logger.i("Gateway", "Token refreshed after 4004, reconnecting")
+            sessionId = null
+            sequence = 0
             delay(200.milliseconds)
             connect()
         } else

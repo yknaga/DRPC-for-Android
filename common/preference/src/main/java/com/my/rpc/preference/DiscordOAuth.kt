@@ -43,6 +43,7 @@ object DiscordOAuth {
     private const val TIMEOUT_MS = 10_000
 
     private val mutex = Mutex()
+    @Volatile private var lastForcedRefreshAt = 0L
     private val json = Json { ignoreUnknownKeys = true }
 
     /**
@@ -108,15 +109,24 @@ object DiscordOAuth {
      * Refreshes the access token if it expires soon. Returns true if
      * the stored token changed, so callers can reconnect.
      */
-    suspend fun refreshIfNeeded(): Boolean {
+    suspend fun refreshIfNeeded(force: Boolean = false): Boolean {
         if (!Prefs.isOAuthLogin()) return false
         val expiresAt = Prefs[Prefs.OAUTH_TOKEN_EXPIRES_AT, 0L]
-        if (expiresAt - System.currentTimeMillis() > REFRESH_BEFORE_EXPIRY_MS) return false
+        if (!force && expiresAt - System.currentTimeMillis() > REFRESH_BEFORE_EXPIRY_MS) return false
         return mutex.withLock {
-            // Re-check under the lock; another caller may have refreshed.
-            val currentExpiry = Prefs[Prefs.OAUTH_TOKEN_EXPIRES_AT, 0L]
-            if (currentExpiry - System.currentTimeMillis() > REFRESH_BEFORE_EXPIRY_MS) {
-                return@withLock false
+            if (force) {
+                // A gateway 4004 can mean the token died before its
+                // recorded expiry. Refresh once, but not in a loop if
+                // the fresh token is rejected too.
+                val now = System.currentTimeMillis()
+                if (now - lastForcedRefreshAt < 5 * 60 * 1000) return@withLock false
+                lastForcedRefreshAt = now
+            } else {
+                // Re-check under the lock; another caller may have refreshed.
+                val currentExpiry = Prefs[Prefs.OAUTH_TOKEN_EXPIRES_AT, 0L]
+                if (currentExpiry - System.currentTimeMillis() > REFRESH_BEFORE_EXPIRY_MS) {
+                    return@withLock false
+                }
             }
             val refreshToken = Prefs[Prefs.OAUTH_REFRESH_TOKEN, ""]
             if (refreshToken.isEmpty()) return@withLock false

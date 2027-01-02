@@ -38,7 +38,10 @@ object ServiceModule {
             logger,
             deviceName = android.os.Build.MODEL ?: "Android",
             tokenProvider = { Prefs[Prefs.TOKEN, ""] },
-            oauth = Prefs.isOAuthLogin()
+            oauth = Prefs.isOAuthLogin(),
+            onAuthenticationFailed = {
+                com.my.rpc.preference.DiscordOAuth.refreshIfNeeded(force = true)
+            }
         )
 
     @Provides
